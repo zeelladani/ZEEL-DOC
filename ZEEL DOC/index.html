@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZEEL Document Storage</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#4285f4">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="ZEEL Docs">
+    <meta name="description" content="Secure private document storage and access">
+    <meta name="application-name" content="ZEEL Docs">
+    <meta name="mobile-web-app-capable" content="yes">
+    
+    <!-- Manifest -->
+    <link rel="manifest" href="/manifest.json">
+    
+    <!-- Icons - Using your specified icon in multiple sizes -->
+    <link rel="icon" type="image/png" href="https://img.icons8.com/?size=100&id=10419&format=png&color=4285f4">
+    <link rel="apple-touch-icon" href="https://img.icons8.com/?size=100&id=10419&format=png&color=4285f4">
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #333333;
+            --card-bg: #f8f9fa;
+            --header-bg: #ffffff;
+            --border-color: #e0e0e0;
+            --accent-color: #4285f4;
+            --shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #1a1a1a;
+            --text-color: #f0f0f0;
+            --card-bg: #2d2d2d;
+            --header-bg: #2d2d2d;
+            --border-color: #444444;
+            --accent-color: #8ab4f8;
+            --shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 16px;
+        }
+
+        header {
+            background-color: var(--header-bg);
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            padding: 12px 0;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--accent-color);
+        }
+
+        .theme-toggle {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 5px;
+        }
+
+        .theme-toggle:hover, .theme-toggle:focus {
+            background-color: var(--card-bg);
+            outline: none;
+        }
+
+        /* PWA Install Button */
+        #installButton {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+
+        #installButton:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Login Screen Styles */
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: calc(100vh - 80px);
+            background-color: #f5f5f5;
+            overflow: hidden;
+        }
+
+        [data-theme="dark"] .login-container {
+            background-color: #1a1a1a;
+        }
+
+        .login-box {
+            background: var(--header-bg);
+            border-radius: 12px;
+            padding: 40px 35px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            position: relative;
+            overflow: hidden;
+            transform: translateY(20px);
+            opacity: 0;
+            animation: fadeInUp 0.8s ease forwards;
+            width: 100%;
+            max-width: 420px;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .login-header h2 {
+            color: var(--text-color);
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+        }
+
+        .login-header p {
+            color: var(--text-color);
+            opacity: 0.7;
+            font-size: 15px;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 25px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 16px 20px;
+            border: 1.5px solid var(--border-color);
+            background: var(--card-bg);
+            border-radius: 8px;
+            outline: none;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            color: var(--text-color);
+        }
+
+        .input-group input:focus {
+            background: var(--bg-color);
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.1);
+        }
+
+        .input-group label {
+            position: absolute;
+            top: 50%;
+            left: 20px;
+            transform: translateY(-50%);
+            color: var(--text-color);
+            opacity: 0.7;
+            pointer-events: none;
+            transition: all 0.3s ease;
+            background: var(--header-bg);
+            padding: 0 5px;
+        }
+
+        .input-group input:focus + label,
+        .input-group input:valid + label {
+            top: 0;
+            font-size: 13px;
+            color: var(--accent-color);
+            font-weight: 500;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            background: var(--accent-color);
+            color: white;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .login-btn:hover {
+            background: #3367d6;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .login-btn:active {
+            transform: translateY(0);
+        }
+
+        .login-btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 5px;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.5);
+            opacity: 0;
+            border-radius: 100%;
+            transform: scale(1, 1) translate(-50%);
+            transform-origin: 50% 50%;
+        }
+
+        .login-btn:focus:not(:active)::after {
+            animation: ripple 1s ease-out;
+        }
+
+        .error-message {
+            color: #ff5252;
+            text-align: center;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .floating-elements {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .floating-element {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.03);
+            border-radius: 50%;
+            animation: float 20s infinite linear;
+        }
+
+        [data-theme="dark"] .floating-element {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .floating-element:nth-child(1) {
+            width: 80px;
+            height: 80px;
+            top: 10%;
+            left: 10%;
+            animation-delay: 0s;
+        }
+
+        .floating-element:nth-child(2) {
+            width: 60px;
+            height: 60px;
+            top: 60%;
+            left: 80%;
+            animation-delay: -4s;
+        }
+
+        .floating-element:nth-child(3) {
+            width: 40px;
+            height: 40px;
+            top: 40%;
+            left: 20%;
+            animation-delay: -8s;
+        }
+
+        .floating-element:nth-child(4) {
+            width: 70px;
+            height: 70px;
+            top: 80%;
+            left: 40%;
+            animation-delay: -12s;
+        }
+
+        .floating-element:nth-child(5) {
+            width: 50px;
+            height: 50px;
+            top: 20%;
+            left: 70%;
+            animation-delay: -16s;
+        }
+
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes float {
+            0% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+            33% {
+                transform: translate(30px, -50px) rotate(120deg);
+            }
+            66% {
+                transform: translate(-20px, 20px) rotate(240deg);
+            }
+            100% {
+                transform: translate(0, 0) rotate(360deg);
+            }
+        }
+
+        @keyframes ripple {
+            0% {
+                transform: scale(0, 0);
+                opacity: 0.5;
+            }
+            100% {
+                transform: scale(50, 50);
+                opacity: 0;
+            }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+
+        /* Main Content Styles */
+        .main-content {
+            display: none;
+            padding: 20px 0;
+        }
+
+        .gallery-header {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .search-box {
+            padding: 12px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            width: 100%;
+            font-size: 1rem;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .document-card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            position: relative;
+            transition: transform 0.3s;
+        }
+
+        .document-card:hover, .document-card:focus-within {
+            transform: translateY(-5px);
+        }
+
+        .thumbnail-container {
+            width: 100%;
+            height: 140px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f0f0f0;
+            position: relative;
+        }
+
+        [data-theme="dark"] .thumbnail-container {
+            background-color: #3a3a3a;
+        }
+
+        .pdf-thumbnail {
+            background: linear-gradient(135deg, #ff5e5e, #ff9d5e);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            padding: 10px;
+        }
+
+        .pdf-icon {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+        }
+
+        .pdf-text {
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .thumbnail {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .file-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-size: 0.6rem;
+            font-weight: 600;
+        }
+
+        .document-info {
+            padding: 12px;
+        }
+
+        .document-name {
+            font-size: 0.85rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-align: center;
+        }
+
+        .document-actions {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            cursor: pointer;
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 6px 8px;
+            border-radius: 6px;
+            min-height: 44px;
+        }
+
+        .action-btn:hover, .action-btn:focus {
+            background-color: var(--bg-color);
+            outline: none;
+        }
+
+        .tooltip {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 10;
+        }
+
+        .document-card:hover .tooltip {
+            opacity: 1;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.95);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            padding: 20px;
+        }
+
+        .modal-content {
+            width: 95%;
+            height: 80%;
+            background-color: var(--bg-color);
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            display: none;
+        }
+
+        .pdf-viewer {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: white;
+            display: none;
+        }
+
+        .pdf-error {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: var(--text-color);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 1.5rem;
+            z-index: 1001;
+        }
+
+        .modal-info {
+            color: white;
+            margin-top: 20px;
+            text-align: center;
+            width: 100%;
+        }
+
+        .download-full {
+            margin-top: 15px;
+            padding: 12px 20px;
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            min-height: 44px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px 0;
+            margin-top: 40px;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-color);
+            font-size: 0.85rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-color);
+            opacity: 0.7;
+            grid-column: 1 / -1;
+        }
+
+        .file-type-filter {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+
+        .filter-btn.active {
+            background: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+        }
+
+        /* Mobile-specific styles */
+        @media (max-width: 480px) {
+            .container {
+                padding: 0 12px;
+            }
+            
+            .gallery {
+                grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+                gap: 12px;
+            }
+            
+            .thumbnail-container {
+                height: 120px;
+            }
+            
+            .document-info {
+                padding: 10px;
+            }
+            
+            .action-btn {
+                font-size: 0.7rem;
+                padding: 4px 6px;
+            }
+            
+            .modal-content {
+                height: 70%;
+            }
+            
+            .login-box {
+                margin: 20px auto;
+                padding: 25px 16px;
+            }
+            
+            #installButton {
+                bottom: 15px;
+                right: 15px;
+                padding: 10px 15px;
+                font-size: 0.9rem;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .gallery {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .logo {
+                font-size: 1.1rem;
+            }
+            
+            .theme-toggle span:last-child {
+                display: none;
+            }
+        }
+
+        /* Touch device optimizations */
+        @media (hover: none) {
+            .document-card:hover {
+                transform: none;
+            }
+            
+            .tooltip {
+                display: none;
+            }
+            
+            .action-btn:hover {
+                background-color: transparent;
+            }
+            
+            .action-btn:active {
+                background-color: var(--bg-color);
+            }
+            
+            .document-card:active {
+                transform: scale(0.98);
+            }
+            
+            #installButton:hover {
+                transform: none;
+            }
+        }
+
+        @media screen and (max-width: 768px) {
+            input, select, textarea {
+                font-size: 16px !important;
+            }
+        }
+
+        .modal-content {
+            touch-action: pan-y pinch-zoom;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">ZEEL Document Storage</div>
+                <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+                    <span id="themeIcon">🌙</span> <span id="themeText">Dark Mode</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="login-container" id="loginContainer">
+        <div class="floating-elements">
+            <div class="floating-element"></div>
+            <div class="floating-element"></div>
+            <div class="floating-element"></div>
+            <div class="floating-element"></div>
+            <div class="floating-element"></div>
+        </div>
+        
+        <div class="login-box">
+            <div class="login-header">
+                <h2>ZEEL Document Storage</h2>
+                <p>Enter passcode to access your documents</p>
+            </div>
+            
+            <form id="loginForm">
+                <div class="input-group">
+                    <input type="password" id="passcodeInput" required maxlength="4" inputmode="numeric">
+                    <label for="passcodeInput">Passcode</label>
+                </div>
+                
+                <button type="submit" class="login-btn" id="submitBtn">Access Documents</button>
+                
+                <div class="error-message" id="errorMessage">Incorrect passcode. Please try again.</div>
+            </form>
+        </div>
+    </div>
+
+    <div class="container">
+        <section class="main-content" id="mainContent">
+            <div class="gallery-header">
+                <h2>Your Documents</h2>
+                <input type="text" class="search-box" id="searchBox" placeholder="Search documents..." aria-label="Search documents">
+            </div>
+            <div class="file-type-filter" id="fileTypeFilter">
+                <button class="filter-btn active" data-filter="all">All Files</button>
+                <button class="filter-btn" data-filter="image">Images</button>
+                <button class="filter-btn" data-filter="pdf">PDFs</button>
+            </div>
+            <div class="gallery" id="gallery">
+                <!-- Documents will be dynamically added here -->
+            </div>
+        </section>
+    </div>
+
+    <!-- PWA Install Button -->
+    <button id="installButton" aria-label="Install App">
+        <i class="fas fa-download"></i> Install App
+    </button>
+
+    <div class="modal" id="imageModal">
+        <button class="modal-close" id="modalClose" aria-label="Close">×</button>
+        <div class="modal-content">
+            <img class="modal-img" id="modalImg" src="" alt="">
+            <iframe class="pdf-viewer" id="pdfViewer" src=""></iframe>
+            <div class="pdf-error" id="pdfError">
+                <i class="fas fa-exclamation-triangle" style="font-size: 3rem; margin-bottom: 15px; color: #ff6b6b;"></i>
+                <h3>File Not Available</h3>
+                <p>The file cannot be displayed in the browser.</p>
+                <p>Please use the "Download Original" button to view the file.</p>
+            </div>
+        </div>
+        <div class="modal-info">
+            <div id="modalFileName"></div>
+            <button class="download-full" id="modalDownload">Download Original</button>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>ZEEL Document Storage &copy; 2023 | Secure private document storage</p>
+        </div>
+    </footer>
+
+    <script>
+        // ============================
+        // PWA Service Worker Registration
+        // ============================
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('/service-worker.js').then(
+                    function(registration) {
+                        console.log('Service Worker registered with scope:', registration.scope);
+                    },
+                    function(err) {
+                        console.log('Service Worker registration failed:', err);
+                    }
+                );
+            });
+        }
+
+        // ============================
+        // PWA Installation Logic
+        // ============================
+        let deferredPrompt;
+        const installButton = document.getElementById('installButton');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // Prevent Chrome 67 and earlier from automatically showing the prompt
+            e.preventDefault();
+            // Stash the event so it can be triggered later
+            deferredPrompt = e;
+            
+            // Show the install button
+            installButton.style.display = 'flex';
+            
+            // You can also update UI to show the install button
+            console.log('PWA installable - showing install button');
+        });
+
+        installButton.addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            
+            // Show the install prompt
+            deferredPrompt.prompt();
+            
+            // Wait for the user to respond to the prompt
+            const { outcome } = await deferredPrompt.userChoice;
+            
+            // We've used the prompt, and can't use it again, throw it away
+            deferredPrompt = null;
+            
+            // Hide the install button
+            installButton.style.display = 'none';
+            
+            console.log(`User response to the install prompt: ${outcome}`);
+        });
+
+        window.addEventListener('appinstalled', () => {
+            // Hide the install button
+            installButton.style.display = 'none';
+            // Clear the deferredPrompt for garbage collection
+            deferredPrompt = null;
+            console.log('PWA was installed successfully!');
+            
+            // Optional: Show welcome message or redirect
+            alert('App installed successfully! You can now access it from your home screen.');
+        });
+
+        // Check if running in standalone mode
+        if (window.matchMedia('(display-mode: standalone)').matches) {
+            console.log('Running in standalone PWA mode');
+            // You can customize behavior for standalone mode
+        }
+
+        // ============================
+        // Theme toggle functionality
+        // ============================
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        const themeText = document.getElementById('themeText');
+        const body = document.body;
+
+        const currentTheme = localStorage.getItem('theme') || 'light';
+        if (currentTheme === 'dark') {
+            body.setAttribute('data-theme', 'dark');
+            themeIcon.textContent = '☀️';
+            themeText.textContent = 'Light Mode';
+        }
+
+        themeToggle.addEventListener('click', () => {
+            if (body.getAttribute('data-theme') === 'dark') {
+                body.removeAttribute('data-theme');
+                localStorage.setItem('theme', 'light');
+                themeIcon.textContent = '🌙';
+                themeText.textContent = 'Dark Mode';
+            } else {
+                body.setAttribute('data-theme', 'dark');
+                localStorage.setItem('theme', 'dark');
+                themeIcon.textContent = '☀️';
+                themeText.textContent = 'Light Mode';
+            }
+        });
+
+        // ============================
+        // Passcode authentication
+        // ============================
+        const CORRECT_PASSCODE = '9335';
+        const loginContainer = document.getElementById('loginContainer');
+        const mainContent = document.getElementById('mainContent');
+        const passcodeInput = document.getElementById('passcodeInput');
+        const submitBtn = document.getElementById('submitBtn');
+        const errorMessage = document.getElementById('errorMessage');
+        const loginForm = document.getElementById('loginForm');
+
+        // Add focus effect to inputs
+        const inputs = document.querySelectorAll('input');
+        inputs.forEach(input => {
+            input.addEventListener('focus', function() {
+                this.parentElement.classList.add('focused');
+            });
+            
+            input.addEventListener('blur', function() {
+                if (this.value === '') {
+                    this.parentElement.classList.remove('focused');
+                }
+            });
+            
+            // Check if input has value on page load
+            if (input.value !== '') {
+                input.parentElement.classList.add('focused');
+            }
+        });
+
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            if (passcodeInput.value === CORRECT_PASSCODE) {
+                loginContainer.style.display = 'none';
+                mainContent.style.display = 'block';
+                loadDocuments();
+                
+                // Hide install button on login screen
+                installButton.style.display = 'none';
+            } else {
+                errorMessage.style.display = 'block';
+                passcodeInput.parentElement.style.animation = 'shake 0.5s';
+                setTimeout(() => {
+                    passcodeInput.parentElement.style.animation = '';
+                }, 500);
+                passcodeInput.value = '';
+                passcodeInput.focus();
+            }
+        });
+
+        passcodeInput.addEventListener('keyup', (event) => {
+            if (event.key === 'Enter') {
+                loginForm.dispatchEvent(new Event('submit'));
+            }
+        });
+
+        window.addEventListener('load', () => {
+            passcodeInput.focus();
+        });
+
+        // ============================
+        // Document gallery functionality
+        // ============================
+        const gallery = document.getElementById('gallery');
+        const searchBox = document.getElementById('searchBox');
+        const fileTypeFilter = document.getElementById('fileTypeFilter');
+        const imageModal = document.getElementById('imageModal');
+        const modalImg = document.getElementById('modalImg');
+        const pdfViewer = document.getElementById('pdfViewer');
+        const pdfError = document.getElementById('pdfError');
+        const modalClose = document.getElementById('modalClose');
+        const modalFileName = document.getElementById('modalFileName');
+        const modalDownload = document.getElementById('modalDownload');
+
+        // Document data - using your actual file names
+        const documents = [
+            // Image files
+            { id: 1, name: '3311 RC.jpg', thumbnail: '3311 RC.jpg', fullSize: '3311 RC.jpg', type: 'image' },
+            { id: 2, name: 'BANK PASSBOOK 01.jpg', thumbnail: 'BANK PASSBOOK 01.jpg', fullSize: 'BANK PASSBOOK 01.jpg', type: 'image' },
+            { id: 3, name: 'BKSPL0169A.jpg', thumbnail: 'BKSPL0169A.jpg', fullSize: 'BKSPL0169A.jpg', type: 'image' },
+            { id: 4, name: 'CLASS-10 MARKSHEET 01.jpg', thumbnail: 'CLASS-10 MARKSHEET 01.jpg', fullSize: 'CLASS-10 MARKSHEET 01.jpg', type: 'image' },
+            { id: 5, name: 'DAD AADHAR.jpg', thumbnail: 'DAD AADHAR.jpg', fullSize: 'DAD AADHAR.jpg', type: 'image' },
+            { id: 6, name: 'INCOME CERTIFICATE.jpg', thumbnail: 'INCOME CERTIFICATE.jpg', fullSize: 'INCOME CERTIFICATE.jpg', type: 'image' },
+            { id: 7, name: 'MUKESH BHAI PAN CARD.jpg', thumbnail: 'MUKESH BHAI PAN CARD.jpg', fullSize: 'MUKESH BHAI PAN CARD.jpg', type: 'image' },
+            { id: 8, name: 'OLD RATION CARD.jpg', thumbnail: 'OLD RATION CARD.jpg', fullSize: 'OLD RATION CARD.jpg', type: 'image' },
+            { id: 9, name: 'RATION CARD.jpg', thumbnail: 'RATION CARD.jpg', fullSize: 'RATION CARD.jpg', type: 'image' },
+            { id: 10, name: 'VILAS PANCARD.jpg', thumbnail: 'VILAS PANCARD.jpg', fullSize: 'VILAS PANCARD.jpg', type: 'image' },
+            { id: 11, name: 'VILAS PASSPORT PHOTO.jpg', thumbnail: 'VILAS PASSPORT PHOTO.jpg', fullSize: 'VILAS PASSPORT PHOTO.jpg', type: 'image' },
+            { id: 12, name: 'ZEEL LADANI AADHAR.jpg', thumbnail: 'ZEEL LADANI AADHAR.jpg', fullSize: 'ZEEL LADANI AADHAR.jpg', type: 'image' },
+            { id: 13, name: 'ZEEL LADANI DL.jpg', thumbnail: 'ZEEL LADANI DL.jpg', fullSize: 'ZEEL LADANI DL.jpg', type: 'image' },
+            { id: 14, name: 'ZEEL PASSPORT PHOTO.jpg', thumbnail: 'ZEEL PASSPORT PHOTO.jpg', fullSize: 'ZEEL PASSPORT PHOTO.jpg', type: 'image' },
+            
+            // PDF files
+            { id: 15, name: 'ZEEL LADANI AADHAR.pdf', thumbnail: '', fullSize: 'ZEEL LADANI AADHAR.pdf', type: 'pdf' },
+            { id: 16, name: 'MUKESH BHAI AADHAR.pdf', thumbnail: '', fullSize: 'MUKESH BHAI AADHAR.pdf', type: 'pdf' },
+            { id: 17, name: 'GJ03MD3311.pdf', thumbnail: '', fullSize: 'GJ03MD3311.pdf', type: 'pdf' },
+            { id: 18, name: 'GJ01NM6363 RADHE PUC.pdf', thumbnail: '', fullSize: 'GJ01NM6363 RADHE PUC.pdf', type: 'pdf' },
+            { id: 19, name: 'ZEEL LADANI DL.pdf', thumbnail: '', fullSize: 'ZEEL LADANI DL.pdf', type: 'pdf' },
+            { id: 20, name: 'GJ01MD3311 PUC.pdf', thumbnail: '', fullSize: 'GJ01MD3311 PUC.pdf', type: 'pdf' },
+            { id: 21, name: 'VILAS AADHAR.pdf', thumbnail: '', fullSize: 'VILAS AADHAR.pdf', type: 'pdf' }
+        ];
+
+        let filteredDocuments = [...documents];
+        let currentFilter = 'all';
+
+        function loadDocuments() {
+            gallery.innerHTML = '';
+            
+            // Apply filters
+            let displayDocuments = filteredDocuments;
+            if (currentFilter !== 'all') {
+                displayDocuments = filteredDocuments.filter(doc => doc.type === currentFilter);
+            }
+            
+            if (displayDocuments.length === 0) {
+                gallery.innerHTML = '<div class="empty-state">No documents found matching your search.</div>';
+                return;
+            }
+            
+            displayDocuments.forEach(doc => {
+                const card = document.createElement('div');
+                card.className = 'document-card';
+                
+                const fileExt = doc.name.split('.').pop().toUpperCase();
+                
+                let thumbnailHTML = '';
+                if (doc.type === 'pdf') {
+                    thumbnailHTML = `
+                        <div class="pdf-thumbnail">
+                            <div class="pdf-icon">
+                                <i class="fas fa-file-pdf"></i>
+                            </div>
+                            <div class="pdf-text">PDF Document</div>
+                        </div>
+                        <div class="file-badge">PDF</div>
+                    `;
+                } else {
+                    thumbnailHTML = `
+                        <img src="${doc.thumbnail}" alt="${doc.name}" class="thumbnail" loading="lazy" onerror="handleImageError(this, '${fileExt}')">
+                        <div class="file-badge">${fileExt}</div>
+                    `;
+                }
+                
+                card.innerHTML = `
+                    <div class="thumbnail-container">
+                        ${thumbnailHTML}
+                    </div>
+                    <div class="tooltip">${doc.name}</div>
+                    <div class="document-info">
+                        <div class="document-name">${doc.name}</div>
+                        <div class="document-actions">
+                            <button class="action-btn view-btn" data-id="${doc.id}">
+                                <i class="fas fa-eye"></i> View
+                            </button>
+                            <button class="action-btn download-btn" data-id="${doc.id}">
+                                <i class="fas fa-download"></i> Get
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                gallery.appendChild(card);
+            });
+
+            // Add event listeners
+            document.querySelectorAll('.view-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const docId = e.currentTarget.getAttribute('data-id');
+                    const doc = documents.find(d => d.id == docId);
+                    if (doc) {
+                        openDocumentModal(doc);
+                    }
+                });
+            });
+
+            document.querySelectorAll('.download-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const docId = e.currentTarget.getAttribute('data-id');
+                    const doc = documents.find(d => d.id == docId);
+                    if (doc) {
+                        downloadDocument(doc);
+                    }
+                });
+            });
+        }
+
+        function handleImageError(img, fileExt) {
+            img.style.display = 'none';
+            const container = img.parentElement;
+            container.innerHTML = `
+                <div class="pdf-thumbnail" style="background: linear-gradient(135deg, #4285f4, #34a853);">
+                    <div class="pdf-icon">
+                        <i class="fas fa-file-image"></i>
+                    </div>
+                    <div class="pdf-text">Image</div>
+                </div>
+                <div class="file-badge">${fileExt}</div>
+            `;
+        }
+
+        function openDocumentModal(doc) {
+            // Reset all modal content
+            modalImg.style.display = 'none';
+            pdfViewer.style.display = 'none';
+            pdfError.style.display = 'none';
+            
+            modalFileName.textContent = doc.name;
+            modalDownload.onclick = () => downloadDocument(doc);
+            
+            if (doc.type === 'pdf') {
+                // Try to display PDF, but handle errors gracefully
+                pdfViewer.style.display = 'block';
+                pdfViewer.src = doc.fullSize;
+                
+                // Check if PDF loads successfully
+                pdfViewer.onload = () => {
+                    pdfError.style.display = 'none';
+                };
+                
+                pdfViewer.onerror = () => {
+                    pdfViewer.style.display = 'none';
+                    pdfError.style.display = 'block';
+                };
+            } else {
+                // Display image
+                modalImg.style.display = 'block';
+                modalImg.src = doc.fullSize;
+                modalImg.alt = doc.name;
+                
+                // Handle image loading errors
+                modalImg.onerror = () => {
+                    modalImg.style.display = 'none';
+                    pdfError.style.display = 'block';
+                    pdfError.innerHTML = `
+                        <i class="fas fa-exclamation-triangle" style="font-size: 3rem; margin-bottom: 15px; color: #ff6b6b;"></i>
+                        <h3>Image Not Available</h3>
+                        <p>The image file cannot be displayed.</p>
+                        <p>Please use the "Download Original" button to view the file.</p>
+                    `;
+                };
+            }
+            
+            imageModal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        // Search functionality
+        searchBox.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            filteredDocuments = documents.filter(doc => 
+                doc.name.toLowerCase().includes(searchTerm)
+            );
+            loadDocuments();
+        });
+
+        // File type filter functionality
+        fileTypeFilter.addEventListener('click', (e) => {
+            if (e.target.classList.contains('filter-btn')) {
+                // Update active button
+                document.querySelectorAll('.filter-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                e.target.classList.add('active');
+                
+                // Apply filter
+                currentFilter = e.target.getAttribute('data-filter');
+                loadDocuments();
+            }
+        });
+
+        // Download document function with better error handling
+        function downloadDocument(doc) {
+            const a = document.createElement('a');
+            a.href = doc.fullSize;
+            a.download = doc.name;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            
+            // Add error handling for download
+            a.onerror = () => {
+                alert(`Unable to download "${doc.name}". The file may not exist or may be in a different location.`);
+            };
+            
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        // Close modal
+        modalClose.addEventListener('click', () => {
+            closeModal();
+        });
+
+        imageModal.addEventListener('click', (e) => {
+            if (e.target === imageModal) {
+                closeModal();
+            }
+        });
+
+        function closeModal() {
+            imageModal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+            pdfViewer.src = '';
+        }
+
+        // Close modal with Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+
+        // Handle orientation change
+        window.addEventListener('orientationchange', function() {
+            setTimeout(function() {
+                if (imageModal.style.display === 'flex') {
+                    imageModal.style.display = 'none';
+                    setTimeout(() => {
+                        imageModal.style.display = 'flex';
+                    }, 10);
+                }
+            }, 300);
+        });
+    </script>
+</body>
+</html>
